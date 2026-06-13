@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uniswap AI Trading Agent</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦄</text></svg>">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <span class="logo">🦄</span>
+                <h1>Uniswap AI Agent</h1>
+                <span class="badge" id="modeBadge">DRY RUN</span>
+            </div>
+            <div class="header-right">
+                <div class="status-pill" id="statusPill">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Connecting...</span>
+                </div>
+                <div class="chain-pill" id="chainPill">—</div>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <main class="main-grid">
+            <!-- Left Column: Agent Chat + Trade Execution -->
+            <div class="col-left">
+                <!-- Agent Chat -->
+                <section class="card" id="chatCard">
+                    <div class="card-header">
+                        <h2>🤖 AI Agent</h2>
+                        <span class="card-subtitle">Ask anything about trading</span>
+                    </div>
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message agent">
+                            <p>👋 Hi! I'm your Uniswap AI trading agent. I can help you analyze markets, get price quotes, and execute swaps. What would you like to do?</p>
+                        </div>
+                    </div>
+                    <div class="chat-input-row">
+                        <input type="text" id="chatInput" placeholder="e.g., What's the price of ETH in USDC?" autocomplete="off">
+                        <button class="btn btn-primary" id="chatSendBtn" onclick="sendChat()">Send</button>
+                    </div>
+                </section>
+
+                <!-- Quick Swap -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>⚡ Quick Swap</h2>
+                    </div>
+                    <div class="swap-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>From</label>
+                                <select id="tokenIn">
+                                    <option value="WETH">WETH</option>
+                                    <option value="USDC">USDC</option>
+                                    <option value="USDT">USDT</option>
+                                    <option value="DAI">DAI</option>
+                                    <option value="WBTC">WBTC</option>
+                                </select>
+                            </div>
+                            <div class="swap-arrow">→</div>
+                            <div class="form-group">
+                                <label>To</label>
+                                <select id="tokenOut">
+                                    <option value="USDC">USDC</option>
+                                    <option value="WETH">WETH</option>
+                                    <option value="USDT">USDT</option>
+                                    <option value="DAI">DAI</option>
+                                    <option value="WBTC">WBTC</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group flex-grow">
+                                <label>Amount</label>
+                                <input type="text" id="swapAmount" placeholder="0.0" value="1">
+                            </div>
+                            <div class="form-group">
+                                <label>Chain</label>
+                                <select id="swapChain">
+                                    <option value="1">Ethereum</option>
+                                    <option value="8453">Base</option>
+                                    <option value="42161">Arbitrum</option>
+                                    <option value="10">Optimism</option>
+                                    <option value="137">Polygon</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <button class="btn btn-secondary" onclick="getQuote()">📊 Get Quote</button>
+                            <button class="btn btn-primary" onclick="executeSwap()">🔄 Execute Swap</button>
+                        </div>
+                        <div class="quote-result" id="quoteResult"></div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Portfolio + History -->
+            <div class="col-right">
+                <!-- Wallet Info -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>👛 Wallet</h2>
+                        <button class="btn btn-sm" onclick="refreshBalance()">↻</button>
+                    </div>
+                    <div class="wallet-info" id="walletInfo">
+                        <div class="wallet-address" id="walletAddr">—</div>
+                        <div class="wallet-balance" id="walletBalance">Loading...</div>
+                    </div>
+                </section>
+
+                <!-- Trade History -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>📋 Trade History</h2>
+                        <button class="btn btn-sm" onclick="refreshHistory()">↻</button>
+                    </div>
+                    <div class="history-stats" id="historyStats">
+                        <div class="stat">
+                            <span class="stat-value" id="totalTrades">0</span>
+                            <span class="stat-label">Total</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value text-green" id="completedTrades">0</span>
+                            <span class="stat-label">Completed</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value text-yellow" id="dryRunTrades">0</span>
+                            <span class="stat-label">Dry Runs</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value text-red" id="failedTrades">0</span>
+                            <span class="stat-label">Failed</span>
+                        </div>
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-state">No trades yet. Execute a swap to get started!</div>
+                    </div>
+                </section>
+
+                <!-- Strategies -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>📈 Strategies</h2>
+                    </div>
+                    <div class="strategy-list" id="strategyList">
+                        <div class="empty-state">Loading strategies...</div>
+                    </div>
+                </section>
+
+                <!-- Agent Decisions -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>🧠 Agent Decisions</h2>
+                    </div>
+                    <div class="decisions-list" id="decisionsList">
+                        <div class="empty-state">No decisions yet. Ask the agent to analyze a trade!</div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <span>Uniswap AI Trading Agent v0.1.0</span>
+            <span>•</span>
+            <span id="footerMode">Dry Run Mode</span>
+            <span>•</span>
+            <span id="footerChain">—</span>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
